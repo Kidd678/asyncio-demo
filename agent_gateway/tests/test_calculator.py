@@ -14,6 +14,16 @@ async def test_calculator_evaluates_safe_expression() -> None:
 
 
 @pytest.mark.asyncio
+async def test_calculator_evaluates_chinese_expression() -> None:
+    tool = CalculatorTool()
+
+    result = await tool.execute("帮我计算一下3乘3加5等于多少")
+
+    assert result["expression"] == "3*3+5"
+    assert result["result"] == 14
+
+
+@pytest.mark.asyncio
 async def test_calculator_rejects_unsafe_expression() -> None:
     tool = CalculatorTool()
 

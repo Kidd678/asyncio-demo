@@ -27,6 +27,7 @@ agent_gateway/
 - 使用 `asyncio.wait_for` 实现单 Tool 超时控制
 - Tool 异常隔离，支持部分成功 `partial_success`
 - 通过 `BaseTool` 和 `ToolRegistry` 实现可扩展 Tool 架构
+- 支持将 Mimo LLM API 作为真实远程 Tool 接入
 
 ## 运行
 
@@ -34,6 +35,14 @@ agent_gateway/
 cd agent_gateway
 python -m pip install -r requirements.txt
 python run.py
+```
+
+如果要启用 Mimo LLM Tool，请配置环境变量或 `.env`：
+
+```env
+AGENT_GATEWAY_MIMO_API_KEY=your_api_key
+AGENT_GATEWAY_MIMO_BASE_URL=https://token-plan-cn.xiaomimimo.com/v1
+AGENT_GATEWAY_MIMO_MODEL=mimo-chat
 ```
 
 访问：

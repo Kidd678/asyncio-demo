@@ -49,9 +49,16 @@ def select_tools(request: QueryRequest, registry: ToolRegistry):
     if preferred_tools:
         return preferred_tools
 
-    matched_tools = [tool for tool in registry.all() if tool.can_handle(request.query)]
+    matched_tools = [
+        tool
+        for tool in registry.all()
+        if tool.name != "llm" and tool.can_handle(request.query)
+    ]
     if matched_tools:
         return matched_tools
+    llm_tool = registry.get("llm")
+    if llm_tool:
+        return [llm_tool]
     search_tool = registry.get("search")
     return [search_tool] if search_tool else []
 

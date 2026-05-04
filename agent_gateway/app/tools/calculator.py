@@ -21,7 +21,8 @@ class CalculatorTool(BaseTool):
 
     def can_handle(self, query: str) -> bool:
         keywords = ("计算", "算一下", "加", "减", "乘", "除", "calculator")
-        has_expression = bool(re.search(r"\d+\s*[-+*/%]\s*\d+", query))
+        normalized_query = self._normalize_chinese_expression(query)
+        has_expression = bool(re.search(r"\d+\s*[-+*/%]\s*\d+", normalized_query))
         return has_expression or any(keyword in query.lower() for keyword in keywords)
 
     async def execute(self, query: str) -> dict[str, object]:
@@ -30,13 +31,35 @@ class CalculatorTool(BaseTool):
         return {"expression": expression, "result": result}
 
     def _extract_expression(self, query: str) -> str:
-        match = re.search(r"[\d\s+\-*/%().]+", query)
+        normalized_query = self._normalize_chinese_expression(query)
+        match = re.search(r"[\d\s+\-*/%().]+", normalized_query)
         if not match:
             raise ValueError("没有找到可计算的表达式")
         expression = match.group(0).strip()
         if not expression:
             raise ValueError("表达式为空")
         return expression
+
+    def _normalize_chinese_expression(self, query: str) -> str:
+        replacements = {
+            "加上": "+",
+            "加": "+",
+            "减去": "-",
+            "减": "-",
+            "乘以": "*",
+            "乘": "*",
+            "除以": "/",
+            "除": "/",
+            "等于": "",
+            "是多少": "",
+            "多少": "",
+            "？": "",
+            "?": "",
+        }
+        normalized = query
+        for word, symbol in replacements.items():
+            normalized = normalized.replace(word, symbol)
+        return normalized
 
     def _safe_eval(self, expression: str) -> float:
         try:

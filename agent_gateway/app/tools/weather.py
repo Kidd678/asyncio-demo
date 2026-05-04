@@ -1,5 +1,6 @@
-import asyncio
-import random
+import re
+
+import httpx
 
 from app.tools.base import BaseTool
 
@@ -12,12 +13,37 @@ class WeatherTool(BaseTool):
         keywords = ("天气", "温度", "下雨", "出行", "穿衣", "weather")
         return any(keyword in query.lower() for keyword in keywords)
 
+    def _extract_city(self, query: str) -> str:
+        match = re.search(r"([一-龥]{2,6})(?:的)?天气", query)
+        if match:
+            return match.group(1)
+        return "Shanghai"
+
     async def execute(self, query: str) -> dict[str, object]:
-        await asyncio.sleep(random.uniform(0.2, 0.8))
-        city = "北京" if "北京" in query else "当前城市"
+        city = self._extract_city(query)
+        async with httpx.AsyncClient() as client:
+            resp = await client.get(f"https://wttr.in/{city}?format=j1")
+            data = resp.json()
+            current = data["current_condition"][0]
+            temp_c = current["temp_C"]
+            humidity = current["humidity"]
+            condition = current["weatherDesc"][0]["value"]
+            advice = self._build_advice(int(temp_c), condition)
+
         return {
             "city": city,
-            "condition": "多云",
-            "temperature_c": 23,
-            "advice": "适合通勤，晚间可能转凉。",
+            "condition": condition,
+            "temperature_c": int(temp_c),
+            "humidity": int(humidity),
+            "advice": advice,
         }
+
+    @staticmethod
+    def _build_advice(temp: int, condition: str) -> str:
+        if "rain" in condition.lower():
+            return "有雨，记得带伞。"
+        if temp < 10:
+            return "较冷，注意添衣保暖。"
+        if temp > 30:
+            return "较热，注意防暑防晒。"
+        return "温度适宜，适合出行。"
