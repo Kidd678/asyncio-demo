@@ -1,5 +1,3 @@
-import re
-
 import httpx
 
 from app.tools.base import BaseTool
@@ -13,14 +11,8 @@ class WeatherTool(BaseTool):
         keywords = ("天气", "温度", "下雨", "出行", "穿衣", "weather")
         return any(keyword in query.lower() for keyword in keywords)
 
-    def _extract_city(self, query: str) -> str:
-        match = re.search(r"([一-龥]{2,6})(?:的)?天气", query)
-        if match:
-            return match.group(1)
-        return "Shanghai"
-
     async def execute(self, query: str) -> dict[str, object]:
-        city = self._extract_city(query)
+        city = "Beijing" if "北京" in query else "Shanghai"
         async with httpx.AsyncClient() as client:
             resp = await client.get(f"https://wttr.in/{city}?format=j1")
             data = resp.json()
